@@ -49,13 +49,33 @@ copy config\settings.example.env .env  # Linux/macOS: cp config/settings.example
 # then put your Groq API key (https://console.groq.com/keys) in .env: GROQ_API_KEY=gsk_...
 
 python scripts/build_index.py all      # embed the chunks into Chroma (~2 min, once)
-python scripts/ask.py                  # ask questions in the terminal
+streamlit run app.py                   # web interface at http://localhost:8501
+python scripts/ask.py                  # or: ask questions in the terminal
 ```
 
 The chunk files are included in the repository, so chunking does not need to
 be re-run. The vector index is generated locally by `build_index.py`.
 
-## Ask questions
+## Web interface
+
+```
+streamlit run app.py
+```
+
+- Type a question in the chat box, or click one of the example questions.
+- Each answer shows its cited sources: document, page and a verbatim
+  supporting sentence. When the documents do not cover the question, a
+  "not enough information" warning is shown instead of an answer.
+- The conversation is kept for the session, so follow-up questions work.
+  **New conversation** in the sidebar clears it.
+- Sidebar settings:
+  - **Chunking strategy:** which index to query.
+  - **Top-k:** how many chunks are retrieved.
+  - **Documents searched:** the whole corpus, or only selected documents.
+  - **Diagnostic mode:** shows the retrieved chunks with their similarity
+    scores under each answer.
+
+## Ask questions in the terminal
 
 ```
 python scripts/ask.py                       # interactive session

@@ -16,5 +16,8 @@ python-dotenv==1.2.4
 # Answer generation
 groq==1.7.0
 
+# Web interface
+streamlit==1.68.0
+
 # Development / tests
 pytest==9.2.0

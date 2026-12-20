@@ -62,6 +62,11 @@ class Retriever:
         self.embedder = get_embedder(embedding_model)
         self.collection = open_collection(open_client(chroma_dir), strategy, embedding_model)
 
+    def list_sources(self) -> list[str]:
+        """Every source document in this collection, sorted."""
+        metadatas = self.collection.get(include=["metadatas"])["metadatas"]
+        return sorted({meta["source"] for meta in metadatas if meta.get("source")})
+
     def retrieve(
         self,
         question: str,

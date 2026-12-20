@@ -76,10 +76,16 @@ class RAGPipeline:
         question: str,
         history: list[tuple[str, str]] | None = None,
         sources: list[str] | None = None,
+        k: int | None = None,
     ) -> RAGAnswer:
+        """
+        history: previous (question, answer) pairs, for follow-up questions.
+        sources: restrict retrieval to these documents (None = whole corpus).
+        k: chunks to retrieve (None = the pipeline default).
+        """
         started = time.perf_counter()
         search_query = self.search_query(question, history)
-        chunks = self.retriever.retrieve(search_query, k=self.k, sources=sources)
+        chunks = self.retriever.retrieve(search_query, k=k or self.k, sources=sources)
         retrieval_seconds = time.perf_counter() - started
 
         # Nothing relevant enough was found: do not ask the LLM to improvise.
