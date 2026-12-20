@@ -47,6 +47,8 @@ def test_alternative_citation_style_normalized():
     text = normalize_citations("Stop using it.【2†L1-L4】【3†L2-L5】")
     assert text == "Stop using it.[2][3]"
     assert cited_numbers(text, 5) == [2, 3]
+    # Bare variant seen in a real answer: "approved by the CISO【1】."
+    assert normalize_citations("approved by the CISO【1】.") == "approved by the CISO[1]."
 
 
 def test_rewrite_messages_and_cleanup():

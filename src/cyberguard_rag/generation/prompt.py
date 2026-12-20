@@ -63,8 +63,8 @@ def build_messages(
     return messages
 
 
-# Some models (e.g. gpt-oss) emit their own citation style, like 【2†L1-L4】.
-_ALT_CITATION = re.compile(r"【(\d+)†[^】]*】")
+# Some models (e.g. gpt-oss) emit their own citation style, like 【2†L1-L4】 or 【1】.
+_ALT_CITATION = re.compile(r"【(\d+)(?:†[^】]*)?】")
 
 
 def normalize_citations(answer: str) -> str:

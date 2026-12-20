@@ -13,16 +13,17 @@ import sys
 from pathlib import Path
 
 import streamlit as st
+from groq import AuthenticationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
+from cyberguard_rag import settings as app_settings  # noqa: E402
 from cyberguard_rag.generation.llm import GroqLLM, LLMUnavailableError  # noqa: E402
 from cyberguard_rag.pipeline import RAGAnswer, RAGPipeline  # noqa: E402
 from cyberguard_rag.retrieval.retriever import Retriever  # noqa: E402
 from cyberguard_rag.settings import (  # noqa: E402
     CHUNKING_STRATEGY,
     EMBEDDING_MODEL,
-    GROQ_API_KEY,
     LLM_MODEL,
     MIN_RELEVANCE,
     TOP_K,
@@ -50,12 +51,36 @@ def load_retriever(strategy: str) -> Retriever:
 
 
 @st.cache_resource(show_spinner=False)
-def load_llm() -> GroqLLM:
-    return GroqLLM()
+def load_llm(api_key: str) -> GroqLLM:
+    return GroqLLM(api_key=api_key)
 
 
-def get_pipeline(strategy: str) -> RAGPipeline:
-    return RAGPipeline(retriever=load_retriever(strategy), llm=load_llm())
+def get_pipeline(strategy: str, api_key: str) -> RAGPipeline:
+    return RAGPipeline(retriever=load_retriever(strategy), llm=load_llm(api_key))
+
+
+def secrets_api_key() -> str | None:
+    """GROQ_API_KEY from Streamlit secrets (.streamlit/secrets.toml or the cloud settings)."""
+    try:
+        return st.secrets.get("GROQ_API_KEY") or None
+    except Exception:  # no secrets file at all
+        return None
+
+
+def resolve_api_key() -> tuple[str | None, str]:
+    """
+    The Groq key and where it came from, in priority order:
+    key typed in the sidebar (this session only) > Streamlit secrets > .env / environment.
+    """
+    typed = st.session_state.get("typed_api_key", "").strip()
+    if typed:
+        return typed, "entered in this session"
+    from_secrets = secrets_api_key()
+    if from_secrets:
+        return from_secrets, "Streamlit secrets"
+    if app_settings.GROQ_API_KEY:
+        return app_settings.GROQ_API_KEY, ".env file"
+    return None, ""
 
 
 # ---------------------------------------------------------------------------
@@ -113,18 +138,35 @@ st.caption(
     "policy documents, with their sources."
 )
 
-if not GROQ_API_KEY:
-    st.error(
-        "No Groq API key found. Create a `.env` file at the project root containing "
-        "`GROQ_API_KEY=gsk_...` (see `config/settings.example.env`), then reload the page."
-    )
-    st.stop()
-
 # ---------------------------------------------------------------------------
 # Sidebar
 # ---------------------------------------------------------------------------
 
 with st.sidebar:
+    st.header("Groq API key")
+    api_key, key_origin = resolve_api_key()
+    if api_key and key_origin != "entered in this session":
+        st.success(f"Key loaded from {key_origin}.", icon="🔑")
+        with st.expander("Use another key"):
+            st.text_input("Groq API key", type="password", key="typed_api_key",
+                          placeholder="gsk_...", help="Kept only for this browser session.")
+    else:
+        st.text_input(
+            "Groq API key",
+            type="password",
+            key="typed_api_key",
+            placeholder="gsk_...",
+            help="Kept only for this browser session, never saved. To set it permanently, add "
+            "GROQ_API_KEY to .streamlit/secrets.toml.",
+        )
+        if api_key:
+            st.success("Using the key entered in this session.", icon="🔑")
+        else:
+            st.warning(
+                "No key found. Paste a key above (https://console.groq.com/keys) or add "
+                "`GROQ_API_KEY = \"gsk_...\"` to `.streamlit/secrets.toml`.",
+                icon="⚠️",
+            )
     st.header("Settings")
     strategy = st.selectbox(
         "Chunking strategy (index)",
@@ -201,6 +243,9 @@ if question:
     if selected_sources is not None and not selected_sources:
         st.warning("Select at least one document in the sidebar.")
         st.stop()
+    if not api_key:
+        st.warning("Add a Groq API key in the sidebar first.", icon="🔑")
+        st.stop()
 
     # Earlier answered turns, for follow-up questions.
     history = [
@@ -216,8 +261,14 @@ if question:
     with st.chat_message("assistant", avatar="🛡️"):
         with st.spinner("Searching the policies and writing the answer..."):
             try:
-                result = get_pipeline(strategy).answer(
+                result = get_pipeline(strategy, api_key).answer(
                     question, history=history, sources=selected_sources, k=top_k
+                )
+            except AuthenticationError:
+                result = None
+                error = (
+                    f"The Groq API key ({key_origin}) was rejected. Check it in the sidebar or in "
+                    "`.streamlit/secrets.toml`."
                 )
             except LLMUnavailableError:
                 result = None

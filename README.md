@@ -45,9 +45,6 @@ python -m venv .venv
 .venv\Scripts\activate                 # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 
-copy config\settings.example.env .env  # Linux/macOS: cp config/settings.example.env .env
-# then put your Groq API key (https://console.groq.com/keys) in .env: GROQ_API_KEY=gsk_...
-
 python scripts/build_index.py all      # embed the chunks into Chroma (~2 min, once)
 streamlit run app.py                   # web interface at http://localhost:8501
 python scripts/ask.py                  # or: ask questions in the terminal
@@ -55,6 +52,18 @@ python scripts/ask.py                  # or: ask questions in the terminal
 
 The chunk files are included in the repository, so chunking does not need to
 be re-run. The vector index is generated locally by `build_index.py`.
+
+### Groq API key
+
+Get a free key at https://console.groq.com/keys. Each interface reads it from:
+
+| Interface | Where to put the key |
+|---|---|
+| Web app (`app.py`) | `.streamlit/secrets.toml`: `GROQ_API_KEY = "gsk_..."` (template: `config/secrets.example.toml`). Without it, the sidebar asks for a key, kept only for the browser session |
+| Terminal (`ask.py`) and scripts | `.env`: `GROQ_API_KEY=gsk_...` (template: `config/settings.example.env`) |
+
+The web app also falls back to `.env` when no Streamlit secret is set. Both
+files are git-ignored. Never commit a real key.
 
 ## Web interface
 
