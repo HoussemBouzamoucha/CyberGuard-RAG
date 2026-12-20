@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.ipynb_checkpoints/
+
+# Generated artifacts (reproducible from the corpus)
+data/index/*
+!data/index/.gitkeep
+eval/results/*
+!eval/results/.gitkeep
+
+# Secrets
+.env

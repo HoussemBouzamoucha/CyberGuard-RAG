@@ -1,0 +1,20 @@
+# Ingestion / chunking
+pymupdf==2.3
+numpy==2.5.5
+spacy==3.8.21
+sentence-transformers==6.3.0
+torch==2.16.0
+transformers==5.27.1
+
+# spaCy English model (used by the semantic chunker)
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+
+# Embedding & indexing
+chromadb==1.5.9
+python-dotenv==1.2.4
+
+# Answer generation
+groq==1.7.0
+
+# Development / tests
+pytest==9.2.0

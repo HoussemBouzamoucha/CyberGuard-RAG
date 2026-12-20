@@ -1,0 +1,176 @@
+# CyberGuard RAG
+
+Retrieval-augmented question answering over a corpus of cybersecurity policy documents
+(access control, incident response, network security, …).
+
+## Pipeline
+
+| Stage | Package | Status |
+|---|---|---|
+| 1. Ingestion & chunking | `cyberguard_rag.ingestion` | done (5 strategies) |
+| 2. Embedding & indexing | `cyberguard_rag.indexing` | done (Chroma, one collection per strategy) |
+| 3. Retrieval | `cyberguard_rag.retrieval` | done (top-k, metadata filters) |
+| 4. Answer generation | `cyberguard_rag.generation` | done (Groq LLM, cited sources with quotes) |
+| 5. Evaluation | `cyberguard_rag.evaluation` | retrieval done; answer quality todo |
+
+## Layout
+
+```
+CyberGuard RAG/
+├── config/                     settings template (.env lives at root, untracked)
+├── data/
+│   ├── raw/corpus/<Domain>/    source policy PDFs (folder name = domain metadata)
+│   ├── processed/chunks/       chunker outputs, one JSONL per strategy
+│   └── index/                  vector store (generated)
+├── eval/
+│   ├── datasets/               test questions + expected sources/answers
+│   └── results/                evaluation run outputs (generated)
+├── notebooks/                  exploration
+├── scripts/                    command-line entry points
+├── src/cyberguard_rag/
+│   ├── paths.py                all project paths, in one place
+│   ├── ingestion/chunkers/     fixed_size, structure_aware, semantic,
+│   │                           semantic_adjusted, semantic_adjusted_v2
+│   ├── indexing/
+│   ├── retrieval/
+│   ├── generation/
+│   └── evaluation/
+└── tests/
+```
+
+## Quick start
+
+```
+python -m venv .venv
+.venv\Scripts\activate                 # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+
+copy config\settings.example.env .env  # Linux/macOS: cp config/settings.example.env .env
+# then put your Groq API key (https://console.groq.com/keys) in .env: GROQ_API_KEY=gsk_...
+
+python scripts/build_index.py all      # embed the chunks into Chroma (~2 min, once)
+python scripts/ask.py                  # ask questions in the terminal
+```
+
+The chunk files are included in the repository, so chunking does not need to
+be re-run. The vector index is generated locally by `build_index.py`.
+
+## Ask questions
+
+```
+python scripts/ask.py                       # interactive session
+python scripts/ask.py "Who approves remote access for contractors?"   # one question
+```
+
+In the interactive session, `/chunks` toggles a diagnostic view of the
+retrieved chunks and their similarity scores, `/reset` starts a new
+conversation and `/exit` quits. The session keeps its history, so follow-up
+questions work ("and for passwords?").
+
+How a question is answered (`src/cyberguard_rag/pipeline.py`):
+
+1. Non-English questions and follow-ups are rewritten by the LLM into a
+   standalone English search query (the embedding model is English-only).
+   Standalone English questions are used as they are.
+2. The query is embedded with the same model as the chunks, and the top 5
+   chunks are retrieved from the `semantic_adjusted_v2` collection.
+3. If the best chunk's similarity is below 0.45, the app replies that the
+   documents do not contain the information, without calling the LLM.
+4. Otherwise the LLM (Groq, `openai/gpt-oss-120b`) answers from the numbered
+   chunks only, citing them as [n], or replies that the information is missing.
+5. Each cited source is shown with its document, page and a verbatim
+   supporting sentence picked from the chunk.
+
+Groq's free tier allows about 100 requests per day per model. When the main
+model is rate-limited, `openai/gpt-oss-20b` and then `qwen/qwen3.8-27b` are used.
+
+## Run chunking
+
+```
+python scripts/run_chunking.py semantic_adjusted_v2   # one strategy
+python scripts/run_chunking.py all                    # every strategy
+```
+
+| Strategy | Output file |
+|---|---|
+| `fixed_size` | `chunks.jsonl` |
+| `structure_aware` | `chunks_structure_aware.jsonl` |
+| `semantic` | `chunk_semantic.jsonl` |
+| `semantic_adjusted` | `chunk_semantic_adjusted.jsonl` |
+| `semantic_adjusted_v2` | `chunk_semantic_adjusted_2.jsonl` |
+
+Every record has a `chunk_type`:
+
+- `text`: regular page content.
+- `toc`: the document's table of contents, rendered as a Markdown table
+  (`Section | Page`, plus `No.` for numbered TOCs). It is produced by
+  `cyberguard_rag/ingestion/toc.py`, which removes the dot-leader TOC lines
+  from the page text. Large TOCs are split into parts that repeat the header.
+  The page numbers are the ones printed in the TOC, not the PDF page index.
+
+## Build the vector index
+
+```
+python scripts/build_index.py all                     # every strategy
+python scripts/build_index.py semantic_adjusted_v2    # one strategy
+python scripts/build_index.py all --fresh             # wipe and rebuild (after a model change)
+```
+
+Chunks are embedded with `EMBEDDING_MODEL` (default `all-MiniLM-L6-v2`,
+384 dimensions, normalised). It reads at most 256 tokens per chunk, so the end of
+4-22% of chunks (depending on strategy) is not embedded, though the full text is
+still stored. `BAAI/bge-small-en-v1.5` (512 tokens) was tested as a replacement
+and scored lower on the eval set (average R@3 77% vs 86%), so MiniLM stays the
+default. Models that expect a question prefix, like bge, get one automatically and stored in Chroma at `data/index/chroma/`, one
+collection per chunking strategy, using cosine distance. Every chunk field
+except `text` is stored as metadata, so results can be filtered at query time
+(e.g. by `source`, `domain` or `chunk_type`). Rebuilding replaces a
+collection. The model name is saved on each collection, and opening it with
+a different model is refused. The index is generated, so it is not committed.
+
+## Retrieval
+
+```python
+from cyberguard_rag.retrieval.retriever import Retriever
+
+retriever = Retriever()                       # CHUNKING_STRATEGY, EMBEDDING_MODEL
+for hit in retriever.retrieve("How long must logs be kept?", k=5):
+    print(hit.score, hit.source, hit.page, hit.text[:80])
+```
+
+Options: `sources=[...]` searches only those documents (e.g. a 5-document
+subset of the corpus), and `include_toc=False` leaves out table-of-contents
+chunks. `score` is cosine similarity (1.0 = same meaning).
+
+## Evaluate retrieval
+
+```
+python scripts/evaluate_retrieval.py all
+```
+
+Runs the 50 questions in `eval/datasets/retrieval_eval_v1.jsonl` against every
+strategy and writes `summary.md`, `summary.json` and `per_question.jsonl` to
+`eval/results/retrieval_<timestamp>/`. A hit means the retrieved chunk contains
+the expected evidence quote; multi-location questions need every quote.
+
+Results with `all-MiniLM-L6-v2` (46 answerable questions):
+
+| Strategy | R@1 | R@3 | R@5 | MRR |
+|---|---|---|---|---|
+| fixed_size | 52% | 89% | 91% | 0.708 |
+| structure_aware | 61% | 85% | 93% | 0.729 |
+| semantic | 65% | 87% | 87% | 0.755 |
+| semantic_adjusted | 72% | 83% | 87% | 0.782 |
+| **semantic_adjusted_v2** | 63% | 85% | **96%** | 0.749 |
+
+The app uses `semantic_adjusted_v2` with k=5. The LLM reads all five
+retrieved chunks, so R@5 matters most, and v2 has the best R@5 (96%). It is
+also the only strategy whose weakest answerable question (top-1 similarity
+0.48) scores above every unanswerable one (0.43 at most).
+
+## Tests
+
+```
+pip install -e .[dev]
+pytest
+```
