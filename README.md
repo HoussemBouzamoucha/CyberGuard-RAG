@@ -38,6 +38,36 @@ CyberGuard RAG/
 └── tests/
 ```
 
+## Corpus sources
+
+The corpus is 19 public cybersecurity policy templates (156 pages, English,
+extractable text, no OCR needed) downloaded from
+[incidentresponse.com/documents](https://www.incidentresponse.com/documents/).
+They are used here for educational purposes only. Every PDF is committed in
+`data/raw/corpus/`; the folder name gives the `domain` metadata of its chunks.
+
+| Domain | Document | Pages | File | Source |
+|---|---|---|---|---|
+| Access Management | Access Control Policy | 6 | [`access-control-policy.pdf`](data/raw/corpus/Access_Management/access-control-policy.pdf) | <https://www.incidentresponse.com/documents/access-control-policy/> |
+| Access Management | Account Management Policy | 5 | [`account-management-policy.pdf`](data/raw/corpus/Access_Management/account-management-policy.pdf) | <https://www.incidentresponse.com/documents/account-management-policy/> |
+| Access Management | Password Management Policy | 5 | [`password-management-policy.pdf`](data/raw/corpus/Access_Management/password-management-policy.pdf) | <https://www.incidentresponse.com/documents/password-management-policy/> |
+| Business Continuity | Backup and Recovery Policy | 4 | [`backup-and-recovery-policy.pdf`](data/raw/corpus/Business_Continuity/backup-and-recovery-policy.pdf) | <https://www.incidentresponse.com/documents/backup-and-recovery-policy/> |
+| Business Continuity | Business Continuity Policy | 4 | [`business-continuity-policy.pdf`](data/raw/corpus/Business_Continuity/business-continuity-policy.pdf) | <https://www.incidentresponse.com/documents/business-continuity-policy/> |
+| Data Protection | Data Classification Policy | 5 | [`data-classification-policy.pdf`](data/raw/corpus/Data_Protection/data-classification-policy.pdf) | <https://www.incidentresponse.com/documents/data-classification-policy/> |
+| Data Protection | Encryption Policy | 4 | [`encryption-policy.pdf`](data/raw/corpus/Data_Protection/encryption-policy.pdf) | <https://www.incidentresponse.com/documents/encryption-policy/> |
+| Endpoint Security | Malicious Software Management Policy | 4 | [`malicious-software-management-policy.pdf`](data/raw/corpus/Endpoint_Security/malicious-software-management-policy.pdf) | <https://www.incidentresponse.com/documents/malicious-software-management-policy/> |
+| Endpoint Security | Personal Computer Security Policy | 6 | [`personal-computer-security-policy.pdf`](data/raw/corpus/Endpoint_Security/personal-computer-security-policy.pdf) | <https://www.incidentresponse.com/documents/personal-computer-security-policy/> |
+| Governance | IT Risk Management Policy | 7 | [`it-risk-management-policy.pdf`](data/raw/corpus/Governance/it-risk-management-policy.pdf) | <https://www.incidentresponse.com/documents/it-risk-management-policy/> |
+| Governance | Third Party Security Management Policy | 6 | [`third-party-security-management-policy.pdf`](data/raw/corpus/Governance/third-party-security-management-policy.pdf) | <https://www.incidentresponse.com/documents/third-party-security-management-policy/> |
+| Incident Response | Incident Reporting and Response Policy | 11 | [`incident-reporting-and-response-policy.pdf`](data/raw/corpus/Incident_Response/incident-reporting-and-response-policy.pdf) | <https://www.incidentresponse.com/documents/incident-reporting-and-response-policy/> |
+| Incident Response | Incident Response Plan | 4 | [`incident-response-plan.pdf`](data/raw/corpus/Incident_Response/incident-response-plan.pdf) | <https://www.incidentresponse.com/documents/incident-response-plan/> |
+| Incident Response | Security Incident Response Procedures | 56 | [`security-incident-response-procedures.pdf`](data/raw/corpus/Incident_Response/security-incident-response-procedures.pdf) | <https://www.incidentresponse.com/documents/security-incident-response-procedures/> |
+| Network Security | Firewall Policy | 4 | [`firewall-policy.pdf`](data/raw/corpus/Network_Security/firewall-policy.pdf) | <https://www.incidentresponse.com/documents/firewall-policy/> |
+| Network Security | Network Security Management Policy | 8 | [`network-security-management-policy.pdf`](data/raw/corpus/Network_Security/network-security-management-policy.pdf) | <https://www.incidentresponse.com/documents/network-security-management-policy/> |
+| Network Security | Wireless Security Policy | 7 | [`wireless-security-policy.pdf`](data/raw/corpus/Network_Security/wireless-security-policy.pdf) | <https://www.incidentresponse.com/documents/wireless-security-policy/> |
+| Operations | Log Management and Monitoring Policy | 5 | [`log-management-and-monitoring-policy.pdf`](data/raw/corpus/Operations/log-management-and-monitoring-policy.pdf) | <https://www.incidentresponse.com/documents/log-management-and-monitoring-policy/> |
+| Operations | Patch Management Policy | 5 | [`patch-management-policy.pdf`](data/raw/corpus/Operations/patch-management-policy.pdf) | <https://www.incidentresponse.com/documents/patch-management-policy/> |
+
 ## Quick start
 
 ```
