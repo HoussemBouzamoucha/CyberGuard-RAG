@@ -13,15 +13,19 @@ import sys
 from pathlib import Path
 
 import streamlit as st
+from chromadb.errors import NotFoundError
 from groq import AuthenticationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 from cyberguard_rag import settings as app_settings  # noqa: E402
 from cyberguard_rag.generation.llm import GroqLLM, LLMUnavailableError  # noqa: E402
+from cyberguard_rag.indexing.embedder import get_embedder  # noqa: E402
+from cyberguard_rag.indexing.store import build_strategy_index, open_client  # noqa: E402
 from cyberguard_rag.pipeline import RAGAnswer, RAGPipeline  # noqa: E402
 from cyberguard_rag.retrieval.retriever import Retriever  # noqa: E402
 from cyberguard_rag.settings import (  # noqa: E402
+    CHROMA_DIR,
     CHUNKING_STRATEGY,
     EMBEDDING_MODEL,
     LLM_MODEL,
@@ -47,7 +51,17 @@ EXAMPLES = [
 
 @st.cache_resource(show_spinner="Loading the embedding model and the index...")
 def load_retriever(strategy: str) -> Retriever:
-    return Retriever(strategy=strategy)
+    try:
+        return Retriever(strategy=strategy)
+    except NotFoundError:
+        # Fresh clone / Codespace / cloud deploy: the index is not in git.
+        # Build this strategy's collection from the committed chunk file.
+        with st.spinner(
+            f"First start: building the '{strategy}' index from the chunks "
+            "(downloads the embedding model, about 1 minute)..."
+        ):
+            build_strategy_index(open_client(CHROMA_DIR), strategy, get_embedder(EMBEDDING_MODEL))
+        return Retriever(strategy=strategy)
 
 
 @st.cache_resource(show_spinner=False)
