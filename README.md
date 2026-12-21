@@ -3,6 +3,8 @@
 Retrieval-augmented question answering over a corpus of cybersecurity policy documents
 (access control, incident response, network security, …).
 
+**Live demo:** <https://cyberguard-rag01.streamlit.app/>
+
 ## Pipeline
 
 | Stage | Package | Status |
