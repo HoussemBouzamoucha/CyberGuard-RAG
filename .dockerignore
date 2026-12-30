@@ -1,0 +1,15 @@
+.venv/
+.git/
+.env
+.streamlit/
+.pytest_cache/
+**/__pycache__/
+data/index/
+data/raw/
+notebooks/
+notes/
+out/
+eval/
+tests/
+*.docx
+*.pdf

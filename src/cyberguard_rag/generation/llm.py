@@ -31,6 +31,10 @@ class GroqLLM:
         self.models = [model] + [m for m in fallbacks if m != model]
         self.model = model
         self.last_model = ""
+        # Token accounting, for cost/latency comparisons (cumulative per instance).
+        self.calls = 0
+        self.prompt_tokens = 0
+        self.completion_tokens = 0
         # Groq's client retries 429s itself; we switch model instead of waiting.
         self._client = Groq(api_key=api_key, max_retries=0)
 
@@ -42,6 +46,10 @@ class GroqLLM:
         response = self._client.chat.completions.create(
             model=model, messages=messages, temperature=0, **options
         )
+        self.calls += 1
+        if response.usage is not None:
+            self.prompt_tokens += response.usage.prompt_tokens or 0
+            self.completion_tokens += response.usage.completion_tokens or 0
         return (response.choices[0].message.content or "").strip()
 
     def complete(self, messages: list[dict[str, str]]) -> str:

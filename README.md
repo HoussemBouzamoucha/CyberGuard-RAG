@@ -229,6 +229,29 @@ retrieved chunks, so R@5 matters most, and v2 has the best R@5 (96%). It is
 also the only strategy whose weakest answerable question (top-1 similarity
 0.48) scores above every unanswerable one (0.43 at most).
 
+## HTTP service (Docker)
+
+`api.py` serves the pipeline over HTTP. The
+[Agentic-CyberGuard](https://github.com/HoussemBouzamoucha/Agentic-CyberGuard)
+project uses it to search the policies.
+
+```
+docker build -t cyberguard-rag .
+docker run -p 127.0.0.1:8000:8000 cyberguard-rag
+```
+
+The first build downloads PyTorch and the embedding model. The service then
+needs about a minute to start.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | Status and number of indexed chunks |
+| `GET /sources` | Documents of the corpus |
+| `POST /retrieve` | Best chunks for `{"query": "...", "k": 5}`; no API key needed |
+| `POST /answer` | Full RAG answer for `{"question": "..."}`; needs a Groq key: add `-e GROQ_API_KEY=gsk_...` to `docker run` |
+
+There is no authentication, so keep the service on the local computer.
+
 ## Tests
 
 ```
